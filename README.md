@@ -1,320 +1,345 @@
-# Data-Efficient Image Classification Using a Hybrid Quantum-Classical Vision Transformer
+﻿# Hybrid Quantum-Classical Vision Transformer (HQViT)
 
-A research project investigating the use of quantum circuits in Vision Transformer (ViT) architectures for image classification, with particular emphasis on low-dimensional feature representations and the effects of quantum feature transformations on classification performance.
+**An experimental study of low-data image classification, quantum circuit observability, and hybrid quantum-classical learning.**
 
-## Overview
+This project investigates whether a small variational quantum circuit can serve as a useful classification readout for a Vision Transformer (ViT).
 
-This project explores a hybrid quantum-classical approach to image classification using the CIFAR-10 dataset.
+Built using **Python, PyTorch, PennyLane, and scikit-learn**, the project compares classical and hybrid architectures on CIFAR-10, examines their learned representations, and investigates why certain trainable quantum gates have no effect on the model's predictions.
 
-The central idea is to investigate whether a parameterized quantum circuit can transform a compressed visual representation into useful features for downstream classification.
+Rather than assuming that adding quantum layers improves performance, the study evaluates what the quantum component actually contributes.
 
-The study compares three architectures:
+---
 
-1. **Classical Vision Transformer (ViT):** Uses a 128-dimensional visual representation for classification.
-2. **Classical Bottleneck:** Compresses the ViT representation from 128 dimensions to 4 dimensions using a classical projection.
-3. **Hybrid Quantum Vision Transformer (HQViT):** Uses the same four-dimensional projection, followed by a parameterized quantum circuit before classification.
+## Research Highlights
 
-A standalone CNN baseline is also being added to broaden the comparison.
+- Implemented a Vision Transformer with a four-qubit variational quantum readout.
+- Trained and evaluated six classical and hybrid model configurations.
+- Identified four quantum rotation parameters that are mathematically unobservable under the selected measurements.
+- Identified four additional parameters that can be absorbed into the preceding classical projection bias.
+- Tested an RZ-to-RX gate substitution to restore measurement sensitivity.
+- Compared accuracy, macro-F1, intermediate representations, and quantum parameter derivatives.
+- Developed a live demonstration script for checkpoint inspection and predictions.
 
-The objective is not to assume that quantum integration improves performance, but to experimentally investigate its benefits, limitations, and optimization behaviour.
+### Main finding
 
-## Research Objectives
+The original quantum circuit contains **16 nominal trainable angles**, but four terminal RZ angles cannot change its measured outputs. Another four initial RY angles are functionally redundant with the preceding classical projection bias.
 
-- Investigate quantum feature transformations in Vision Transformer architectures.
-- Study the effects of dimensionality reduction on image classification.
-- Compare quantum and classical transformations under a shared experimental setup.
-- Examine gradient propagation through parameterized quantum circuits.
-- Analyse class-wise performance and classification errors.
-- Evaluate whether quantum feature processing preserves discriminative information.
+An equivalent parameterization therefore requires only eight explicit quantum angles, without establishing that those eight are independent.
 
-## Dataset
+Replacing the terminal RZ gates with RX gates restores measurement sensitivity, but does not produce a meaningful classification improvement in the single experimental run.
 
-**CIFAR-10**
+---
 
-The dataset contains 60,000 colour images across 10 classes.
+## Model Architecture
 
-| Dataset partition | Images |
-|---|---:|
-| Training | 45,000 |
-| Validation | 5,000 |
-| Testing | 10,000 |
-| Total | 60,000 |
+```text
+Input Image (32 x 32 x 3)
+          |
+          v
+Patch Embedding (4 x 4 patches)
+          |
+          v
+64 Image Tokens + CLS Token
+          |
+          v
+Vision Transformer
+4 Encoder Layers, 4 Attention Heads
+          |
+          v
+128-Dimensional CLS Representation
+          |
+          v
+LayerNorm + Linear Projection
+          |
+          v
+4-Dimensional Quantum Input
+          |
+          v
+Four-Qubit Variational Circuit
+2 Layers of RY/RZ Rotations + CNOTs
+          |
+          v
+4 Pauli-Z Expectation Values
+          |
+          v
+GELU Classifier (4 -> 32 -> 10)
+          |
+          v
+CIFAR-10 Class Prediction
+```
 
-Image dimensions: 32 × 32 × 3
+### Quantum readout
 
-Number of classes: 10
+The quantum circuit uses:
 
-Classes:
-- Airplane
-- Automobile
-- Bird
-- Cat
-- Deer
-- Dog
-- Frog
-- Horse
-- Ship
-- Truck
+- Four simulated qubits.
+- RY rotations for classical input encoding.
+- Trainable RY and RZ gates.
+- A chain of CNOT entangling gates.
+- Four Pauli-Z expectation measurements.
+- Differentiable integration with PyTorch through PennyLane.
 
-The test set is kept separate from model training and validation-based checkpoint selection.
+The modified experiment replaces the final RZ rotations with RX rotations while retaining the same overall readout structure.
 
-## Model Architectures
+---
 
-### 1. Classical Vision Transformer
+## Experimental Setup
 
-The classical ViT serves as the full-dimensional transformer baseline.
-
-Architecture:
-
-- Convolutional patch embedding
-- 128-dimensional embedding representation
-- Four transformer encoder layers
-- Four attention heads
-- CLS token representation
-- Layer normalization
-- Ten-class classification head
-
-The 128-dimensional CLS representation is directly used for classification.
-
-### 2. Classical Bottleneck
-
-This model investigates the effect of reducing the ViT representation before classification.
-
-Architecture:
-
-- ViT feature extractor
-- 128-dimensional CLS representation
-- Layer normalization
-- Linear projection: 128 → 4
-- Classical classifier: 4 → 32 → 10
-
-This architecture provides a classical reference for evaluating the quantum transformation.
-
-### 3. Hybrid Quantum-Classical Vision Transformer
-
-HQViT extends the classical bottleneck architecture with a parameterized quantum circuit.
-
-Architecture:
-
-- ViT feature extractor
-- 128-dimensional CLS representation
-- Layer normalization
-- Linear projection: 128 → 4
-- Four-qubit parameterized quantum circuit
-- Quantum expectation-value measurements
-- Classification head
-
-The quantum circuit uses trainable rotation operations and entanglement through CNOT gates. Pauli-Z expectation values provide the quantum output features.
-
-The resulting four-dimensional representation is passed to the classifier.
-
-### 4. CNN Baseline
-
-A standalone convolutional neural network is being added as an additional classical baseline.
-
-The planned architecture uses:
-
-- Three convolutional blocks
-- Batch normalization
-- ReLU activations
-- Max pooling
-- Adaptive global average pooling
-- Fully connected classification layers
-
-Its training and evaluation results will be added after the experiment is completed.
-
-## Experimental Configuration
-
-The matched three-model experiment uses the following configuration:
-
-| Parameter | Configuration |
+| Setting | Configuration |
 |---|---|
 | Dataset | CIFAR-10 |
-| Training samples | 45,000 |
+| Image resolution | 32 x 32 RGB |
+| Training samples | 4,500 |
 | Validation samples | 5,000 |
 | Test samples | 10,000 |
-| Batch size | 32 |
-| Training epochs | 10 |
+| Training seed | 109 |
+| Epochs | 15 |
+| Batch size | 16 |
 | Optimizer | AdamW |
 | Learning rate | 0.0001 |
 | Weight decay | 0.0001 |
-| Evaluation metric | Accuracy, Precision, Recall, Macro F1 |
+| Quantum simulator | PennyLane default.qubit |
+| Classical training hardware | NVIDIA RTX 3050 |
+| Quantum computation | CPU simulation |
 
-The models use shared initial ViT backbone weights. The Classical Bottleneck and HQViT also share their initial projection and classifier weights.
+Models were evaluated using a fixed low-data protocol. Test metrics were calculated using validation-selected checkpoints.
 
-Best checkpoints are selected using validation accuracy.
+The quantum experiments use simulation, not physical quantum hardware.
 
-**Reproducibility note:** The Classical Bottleneck training was interrupted after its first epoch and resumed from its saved weights with a newly initialized optimizer. Its optimizer state was not restored. This recovery detail should be considered when interpreting comparisons.
+---
 
-## Experimental Results
+## Results
 
-### Test-set comparison
+### CIFAR-10 Test Performance
 
-The following results were obtained using the held-out CIFAR-10 test set.
+| Model | Test Accuracy | Macro-F1 |
+|---|---:|---:|
+| CNN | 62.66% | 0.6127 |
+| Classical ViT | 47.86% | 0.4750 |
+| Identity Bottleneck (4D) | 40.99% | 0.3958 |
+| Nonlinear Bottleneck (4D) | 31.33% | 0.2368 |
+| Original HQViT (RZ) | 30.09% | 0.2175 |
+| Modified HQViT (RX) | 30.47% | 0.2150 |
 
-| Model | Test Accuracy | Macro Precision | Macro Recall | Macro F1 |
-|---|---:|---:|---:|---:|
-| Classical ViT | **64.16%** | 0.6453 | 0.6416 | **0.6367** |
-| Classical Bottleneck | 60.47% | 0.6042 | 0.6047 | 0.5991 |
-| HQViT | 54.38% | 0.5340 | 0.5438 | 0.5276 |
+The CNN performs best under the tested conditions.
 
-### Initial observations
+The original HQViT performs below the classical four-dimensional bottleneck, suggesting that the quantum readout does not improve classification in this particular configuration.
 
-- Classical ViT achieved the highest test accuracy.
-- Reducing the ViT representation to four dimensions resulted in a performance reduction.
-- HQViT performed below the equivalent classical bottleneck.
-- The current quantum feature transformation did not demonstrate a classification improvement over its classical counterpart.
+Changing RZ to RX increases accuracy by just **0.38 percentage points**, while macro-F1 decreases slightly.
 
-These findings suggest that the current low-dimensional quantum transformation does not preserve sufficient discriminative information to outperform the classical bottleneck under the evaluated configuration.
+These are single-seed results and should not be treated as evidence of statistically reliable improvement.
 
-They do not establish that quantum machine learning is inherently inferior to classical methods.
+### Model Comparison
 
-## Class-wise Analysis
+![Model Accuracy Comparison](docs/figures/graph_accuracy_comparison.png)
 
-The per-class evaluation revealed substantial differences between the models.
+![Macro-F1 Comparison](docs/figures/graph_macro_f1_comparison.png)
 
-One notable observation was the low cat-class recall of HQViT.
+---
 
-| Metric | Classical ViT | Classical Bottleneck | HQViT |
-|---|---:|---:|---:|
-| Cat recall | 36.2% | 40.1% | 10.7% |
-| Cat F1-score | 0.3998 | 0.4111 | 0.1584 |
+## Quantum Parameter Observability
 
-HQViT also exhibited confusion between visually similar categories, particularly:
+A key part of this project is examining whether every declared trainable quantum parameter can influence the classifier's output.
 
-- Cat and dog
-- Deer and horse
-- Bird and deer
+The four final RZ rotations are invisible to the chosen Pauli-Z measurements because of the circuit's gate ordering and observable structure.
 
-These observations motivate further investigation into representation compression and class-discriminative feature preservation.
+### Numerical verification
 
-## Quantum Gradient Diagnostics
-
-Gradient-flow diagnostics were conducted on the saved HQViT checkpoint using a training batch.
-
-| Component | Total gradient norm |
+| Circuit | Maximum Terminal-Gate Jacobian Magnitude |
 |---|---:|
-| ViT backbone | 21.1875 |
-| Projection | 2.1829 |
-| Quantum circuit | 0.2147 |
-| Classifier | 0.7754 |
+| Original RZ readout | 3.632e-18 |
+| Modified RX readout | 1.034e-02 |
 
-All 58 trainable parameter tensors received nonzero gradients during this diagnostic pass.
+The original RZ sensitivity is effectively numerical zero, agreeing with the algebraic result.
 
-This confirms that the quantum circuit received a learning signal for the examined batch. It does not, by itself, establish the absence of barren plateaus or prove that the learned quantum representation is useful.
+The modified RX gates have nonzero local sensitivity.
+
+![Quantum Parameter Observability](docs/figures/graph_parameter_observability.png)
+
+This establishes an architectural difference between the circuits, not a quantum classification advantage.
+
+---
+
+## Representation Analysis
+
+Standardized logistic-regression probes were fitted to frozen representations from the original HQViT.
+
+| Feature Representation | Validation Accuracy |
+|---|---:|
+| CLS token (128D) | 40.24% |
+| Classical projection (4D) | 33.62% |
+| Quantum readout (4D) | 32.48% |
+
+These results indicate reduced linear label predictability after the four-dimensional projection and quantum readout.
+
+They do not directly measure information-theoretic information loss.
+
+![Representation Probe Comparison](docs/figures/graph_representation_probe.png)
+
+---
 
 ## Repository Structure
 
 ```text
 HQViT-Data-Efficiency-Study/
-│
-├── HQViT_Clean_Restart.ipynb
-│
-├── models_clean/
-│   ├── final_hqvit/
-│   │   └── rebuilt_hqvit_final.pt
-│   │
-│   ├── section108/
-│   │   ├── classical_bottleneck_initial.pt
-│   │   ├── classical_vit_initial.pt
-│   │   └── hqvit_initial.pt
-│   │
-│   ├── section109/
-│   │   ├── Classical_ViT_best.pt
-│   │   └── Classical_Bottleneck_best.pt
-│   │
-│   └── section110/
-│       ├── Classical_Bottleneck_best.pt
-│       ├── Classical_Bottleneck_latest.pt
-│       ├── HQViT_best.pt
-│       └── HQViT_latest.pt
-│
-├── results/
-│   ├── section109/
-│   ├── section110/
-│   ├── final_test_evaluation/
-│   └── research_analysis/
-│
-├── README.md
-└── .gitignore
+|
+|-- HQViT_Clean_Restart.ipynb
+|-- HQViT_Data-Efficiency-Study.ipynb
+|-- HQViT_Matched_Retraining_GPU.ipynb
+|
+|-- hqvit_live_demo.py
+|
+|-- requirements.txt
+|-- requirements-research.txt
+|-- requirements-research-GPU.txt
+|
+|-- docs/
+|   |-- figures/
+|       |-- graph_accuracy_comparison.png
+|       |-- graph_macro_f1_comparison.png
+|       |-- graph_parameter_observability.png
+|       |-- graph_representation_probe.png
+|       |-- graph_summary_table.png
+|
+|-- publication_results/
+|   |-- parameter_jacobian_audit.csv
+|   |-- readout_rx_test_metrics.csv
+|   |-- representation_probes.csv
+|   |-- six_model_exploratory_comparison.csv
+|
+|-- data/
+|   |-- README.md
+|
+|-- README.md
+|-- .gitignore
 ```
 
-The CNN checkpoint and its result files will be added under `models_clean/cnn_baseline/` and `results/cnn_baseline/` after training.
+The repository includes the main research notebooks, demonstration code, selected experimental summaries, and final visualizations.
 
-## Technologies Used
+Intermediate experiment outputs, downloaded datasets, and trained model checkpoints are excluded from Git tracking to keep the repository manageable.
 
-- Python
-- PyTorch
-- Vision Transformers
-- PennyLane
-- Quantum Neural Networks
-- NumPy
-- Pandas
-- Matplotlib
-- Scikit-learn
-- Jupyter Notebook
-- GitHub Codespaces
+---
 
-## Running the Project
+## Getting Started
 
-1. Clone the repository:
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/shravni2/HQViT-Data-Efficiency-Study.git
 cd HQViT-Data-Efficiency-Study
 ```
 
-2. Create and activate a Python environment.
-
-3. Install the required dependencies:
+### 2. Create a virtual environment
 
 ```bash
-pip install torch torchvision pennylane numpy pandas matplotlib scikit-learn jupyter
+python -m venv .venv
 ```
 
-4. Open the notebook:
+On Windows PowerShell:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+### 3. Install dependencies
 
 ```bash
-jupyter notebook HQViT_Clean_Restart.ipynb
+python -m pip install -r requirements-research.txt
 ```
 
-5. Execute the notebook setup and dataset preparation cells in order.
+For GPU-related setup, see `requirements-research-GPU.txt`.
 
-6. Run the desired model training and evaluation sections.
+### 4. Run the research notebooks
 
-**Note:** The notebook is the primary experimental implementation. Exact package versions and hardware requirements should be recorded alongside future reproducibility releases.
+Open the notebooks in Jupyter or VS Code.
 
-## Current Limitations
+The matched retraining notebook contains the controlled low-data experiments. The clean-restart notebook contains the final hybrid model development and analysis.
 
-- The current comparison is based on a single completed training run per model.
-- The four-dimensional bottleneck may discard useful visual information.
-- The quantum circuit has only been investigated in the current four-qubit configuration.
-- Gradient diagnostics were conducted on a single batch.
-- The Classical Bottleneck optimizer was reinitialized after an interrupted training session.
-- The CNN baseline and its evaluation are pending.
-- Multiple independent runs are required to establish statistical reliability.
-
-## Future Work
-
-1. Complete the CNN baseline and evaluate it on the same test set.
-2. Investigate alternative quantum feature encoding strategies.
-3. Study different quantum circuit depths and entanglement structures.
-4. Analyse quantum feature distributions and parameter sensitivity.
-5. Investigate class-wise representation collapse.
-6. Conduct multiple independent training runs.
-7. Evaluate alternative bottleneck dimensions.
-8. Investigate hybrid architectures that preserve more classical information while incorporating quantum features.
-
-## Research Direction
-
-This project investigates the practical limitations of integrating parameterized quantum circuits into transformer-based image classification systems.
-
-Rather than assuming a quantum advantage, the study focuses on controlled comparisons, feature compression, optimization behaviour, and empirical evaluation.
-
-The broader objective is to understand when quantum feature transformations can be useful in hybrid machine learning architectures and what architectural constraints may prevent them from improving classical models.
+CIFAR-10 data and the required local output directories must be available for the relevant notebook sections.
 
 ---
 
-**Project:** Data-Efficient Image Classification Using a Hybrid Quantum-Classical Vision Transformer  
-**Author:** Shravni Kale  
-**Repository:** [HQViT-Data-Efficiency-Study](https://github.com/shravni2/HQViT-Data-Efficiency-Study)
+## Live Demonstration
+
+The project includes a Python demonstration script for inspecting the trained HQViT model.
+
+With the required locally generated checkpoints available:
+
+### Inspect the model and quantum readout
+
+```bash
+python hqvit_live_demo.py --audit-only
+```
+
+### Run example predictions
+
+```bash
+python hqvit_live_demo.py --ids 5,123,500
+```
+
+The demonstration can generate prediction visualizations under `results_clean/`.
+
+**Note:** Trained model checkpoints are not included in this public repository. The demo requires the relevant checkpoint files to be available locally.
+
+---
+
+## Selected Research Outputs
+
+The `publication_results/` directory provides compact, machine-readable results:
+
+- `six_model_exploratory_comparison.csv` — model comparison including the terminal-RX follow-up.
+- `parameter_jacobian_audit.csv` — measurements of quantum parameter sensitivity.
+- `representation_probes.csv` — validation results for intermediate feature representations.
+- `readout_rx_test_metrics.csv` — classification metrics for the modified readout.
+
+Additional visualizations are available in `docs/figures/`.
+
+---
+
+## Limitations
+
+This project is an exploratory study and has several limitations:
+
+- Results are based on one random seed and a fixed low-data setting.
+- The reported RX accuracy difference has not been validated across repeated runs.
+- The quantum models use noiseless simulation rather than quantum hardware.
+- Classical and quantum execution times are affected by different CPU/GPU workloads.
+- No quantum computational advantage is claimed.
+- The equivalent eight-angle parameterization has not been separately retrained.
+
+Future work could investigate repeated seeds, different training-data budgets, alternative readout designs, and hardware-aware evaluation.
+
+---
+
+## Tech Stack
+
+**Language:** Python
+
+**Deep Learning:** PyTorch, Vision Transformers
+
+**Quantum Machine Learning:** PennyLane, Variational Quantum Circuits
+
+**Machine Learning & Analysis:** scikit-learn, NumPy, pandas
+
+**Visualization:** Matplotlib
+
+**Development:** Jupyter Notebook, VS Code, Git
+
+---
+
+## Author
+
+**Shravni Kale**
+
+B.Tech, Electronics and Telecommunication Engineering  
+MIT Academy of Engineering, Pune, India
+
+GitHub: [@shravni2](https://github.com/shravni2)
+
+---
+
+## Project Status
+
+Research implementation and single-seed experimental analysis completed.
+
+This repository presents the experimental methodology, implementation, and observed results. Findings should be interpreted within the stated experimental limitations.
