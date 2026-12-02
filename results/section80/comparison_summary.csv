@@ -1,3 +1,0 @@
-model,best_train_accuracy,epoch_of_best_train_accuracy,validation_accuracy_at_best_train,final_train_accuracy,final_validation_accuracy,final_validation_macro_f1
-HQViT,0.2421875,18,0.1726,0.19140625,0.1628,0.08044359679892729
-Classical_Control,0.21875,10,0.201,0.21875,0.171,0.09711898206902439

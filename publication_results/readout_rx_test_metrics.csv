@@ -1,0 +1,2 @@
+fraction,training_images,seed,model,accuracy,macro_f1,loss,selected_epoch,completed_epochs,parameters,train_seconds,validation_seconds
+0.1,4500,109,hqvit_terminal_rx,0.3047,0.21499183913540643,1.8176053857803345,15,15,809086,1266.7487145999912,553.6871949999913

@@ -1,6 +1,0 @@
-group,gradient_available,gradient_norm,parameter_norm,gradients_finite
-Transformer,True,0.013628850649324621,56.019532240229886,True
-Projection norm,True,0.0031636143658611737,11.06108203330234,True
-Quantum projection,True,0.06333055680367028,0.9402177814708613,True
-Quantum weights,True,0.1466488540172577,0.5724842548370361,True
-Classifier,True,1.2970862623388175,4.499617905755429,True

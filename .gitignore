@@ -8,3 +8,40 @@ data/*
 *.pt
 *.pth
 *.ckpt
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+.ipynb_checkpoints/
+*.pyc
+.pytest_cache/
+
+# Local secrets
+.env
+.env.*
+!.env.example
+
+# Downloaded datasets (retain documentation)
+data/*
+!data/README.md
+
+# Model checkpoints
+models/
+models_clean/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+
+# Generated experiment outputs
+results/
+results_clean/
+
+# Unselected root-level graphs
+/graph_*.png
+
+# Temporary and OS files
+*.log
+.DS_Store
+Thumbs.db

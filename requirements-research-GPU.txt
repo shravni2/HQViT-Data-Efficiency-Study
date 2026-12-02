@@ -1,0 +1,16 @@
+# Install CUDA-enabled torch and torchvision separately FIRST (commands in GPU_SETUP_WINDOWS.txt).
+# Do not install CPU-only torch wheels on top of a working CUDA installation.
+pennylane==0.45.1
+pennylane-lightning==0.45.0
+numpy>=1.26,<2.3
+pandas>=2.2,<3.1
+scikit-learn>=1.5,<1.9
+scipy>=1.13,<1.17
+matplotlib>=3.8,<3.11
+pillow>=10,<13
+sympy>=1.13,<1.15
+networkx>=3.2,<3.6
+tqdm>=4.66,<5
+jupyter>=1.1,<2
+ipykernel>=6.29,<8
+ipywidgets>=8.1,<9

@@ -1,3 +1,0 @@
-representation,samples,feature_dimension,cv_accuracy_mean,cv_accuracy_std,cv_folds
-Transformer CLS representation,5000,128,0.2476,0.015054567413247056,5
-Four-dimensional projection input,5000,4,0.2004,0.008546344247688593,5
